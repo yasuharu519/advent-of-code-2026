@@ -44,21 +44,28 @@ applyOps :: [Operation] -> Int -> [Int]
 applyOps ops m = map (\o -> applyOp o m) ops
 
 part1 :: [Operation] -> Int
-part1 ops = sum (IS.toList (IS.unions (take 4 (iterate step (IS.singleton 0)))))
+part1 ops = sum (IS.toList (IS.unions layers))
   where
-    step :: IS.IntSet -> IS.IntSet
-    step current = next
-      where
-        next = IS.unions $ map (IS.fromList . applyOps ops) (IS.toList current)
+    layers = take 4 (iterate step (IS.singleton 0))
 
-part2 ops = go (IS.empty) (IS.singleton 0)
+    step :: IS.IntSet -> IS.IntSet
+    step current =  IS.fromList
+      [j | i <- IS.toList current, j <- applyOps ops i]
+
+part2 ops = go IS.empty (IS.singleton 0)
   where
-    go :: IS.IntSet -> IS.IntSet -> Int
     go seen frontier
       | IS.null frontier = sum (IS.toList seen)
-      | otherwise = let seen' = IS.union seen frontier
-                        frontier' = IS.fromList ([j | i <- IS.toList frontier, j <- applyOps ops i, j < 10000]) IS.\\ seen'
-                    in go seen' frontier'
+      | otherwise = go seen' frontier'
+      where
+        seen' = IS.union seen frontier
+        next = IS.fromList
+          [ j
+          | i <- IS.toList frontier
+          , j <- applyOps ops i
+          , j < 10000
+          ]
+        frontier' = IS.difference next seen'
 
 main :: IO ()
 main = do
